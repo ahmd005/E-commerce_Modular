@@ -1,16 +1,126 @@
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+  app1:
     image: ecommerce-modular-app
-    container_name: laravel_app
+    container_name: laravel_app_1
     restart: unless-stopped
     working_dir: /var/www
+    environment:
+      APP_INSTANCE: "app1"
+      DB_CONNECTION: "mysql"
+      DB_HOST: "mysql"
+      DB_PORT: "3306"
+      DB_DATABASE: "laravel"
+      DB_USERNAME: "root"
+      DB_PASSWORD: "your_password"
+      DB_REPLICA_HOST: "mysql_replica"
+      DB_REPLICA_PORT: "3306"
+      DB_REPLICA_DATABASE: "laravel"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      QUEUE_CONNECTION: "rabbitmq"
+      RABBITMQ_HOST: "rabbitmq"
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: "guest"
+      RABBITMQ_PASSWORD: "guest"
+      RABBITMQ_VHOST: "/"
+      RABBITMQ_QUEUE: "orders_queue"
+      extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mysql_replica:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     networks:
-      - laravel
+      - ecommerce_net
+
+  app2:
+    image: ecommerce-modular-app
+    container_name: laravel_app_2
+    restart: unless-stopped
+    working_dir: /var/www
+    environment:
+      APP_INSTANCE: "app2"
+      DB_CONNECTION: "mysql"
+      DB_HOST: "mysql"
+      DB_PORT: "3306"
+      DB_DATABASE: "laravel"
+      DB_USERNAME: "root"
+      DB_PASSWORD: "your_password"
+      DB_REPLICA_HOST: "mysql_replica"
+      DB_REPLICA_PORT: "3306"
+      DB_REPLICA_DATABASE: "laravel"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      QUEUE_CONNECTION: "rabbitmq"
+      RABBITMQ_HOST: "rabbitmq"
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: "guest"
+      RABBITMQ_PASSWORD: "guest"
+      RABBITMQ_VHOST: "/"
+      RABBITMQ_QUEUE: "orders_queue"
+      extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mysql_replica:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ecommerce_net
+
+  app3:
+    image: ecommerce-modular-app
+    container_name: laravel_app_3
+    restart: unless-stopped
+    working_dir: /var/www
+    environment:
+      APP_INSTANCE: "app3"
+      DB_CONNECTION: "mysql"
+      DB_HOST: "mysql"
+      DB_PORT: "3306"
+      DB_DATABASE: "laravel"
+      DB_USERNAME: "root"
+      DB_PASSWORD: "your_password"
+      DB_REPLICA_HOST: "mysql_replica"
+      DB_REPLICA_PORT: "3306"
+      DB_REPLICA_DATABASE: "laravel"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      QUEUE_CONNECTION: "rabbitmq"
+      RABBITMQ_HOST: "rabbitmq"
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: "guest"
+      RABBITMQ_PASSWORD: "guest"
+      RABBITMQ_VHOST: "/"
+      RABBITMQ_QUEUE: "orders_queue"
+      extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mysql_replica:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ecommerce_net
 
   web:
     image: nginx:alpine
@@ -21,28 +131,17 @@ services:
     volumes:
       - ./:/var/www
       - ./docker/nginx/conf.d:/etc/nginx/conf.d
+    depends_on:
+      - app1
+      - app2
+      - app3
     networks:
-      - laravel
-
-  inventory_service:
-    build:
-      context: ../OuterInventory
-      dockerfile: Dockerfile
-    container_name: node_inventory_service
-    restart: unless-stopped
-    ports:
-      - "50051:50051"
-    volumes:
-      - ../OuterInventory:/usr/src/app
-      - /usr/src/app/node_modules
-    extra_hosts:
-      host.docker.internal: host-gateway
-    networks:
-      - laravel
+      - ecommerce_net
 
   mysql:
     image: mysql:8.0
     container_name: laravel_mysql
+    command: ["--server-id=1", "--log-bin=mysql-bin", "--binlog-do-db=laravel"]
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: laravel
@@ -51,21 +150,83 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
-      - laravel
+      - ecommerce_net
 
-  adminer:
-    image: adminer
-    container_name: laravel_adminer
+  mysql_replica:
+    image: mysql:8.0
+    container_name: laravel_mysql_replica
+    command: ["--server-id=2", "--relay-log=relay-bin", "--read-only=1"]
     restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: laravel
+      MYSQL_ROOT_PASSWORD: your_password
     ports:
-      - "8080:8080"
+      - "3307:3306"
+    volumes:
+      - mysql_replica_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      mysql:
+        condition: service_healthy
     networks:
-      - laravel
+      - ecommerce_net
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: laravel_rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce_net
+
+  redis:
+    image: redis:alpine
+    container_name: laravel_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce_net
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: laravel_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOSTS: mysql,mysql_replica
+      PMA_PORTS: 3306,3306
+    ports:
+      - "8081:80"
+    networks:
+      - ecommerce_net
 
 networks:
-  laravel:
+  ecommerce_net:
     driver: bridge
 
 volumes:
   mysql_data:
+  mysql_replica_data:
