@@ -21,7 +21,6 @@ class ProductResource extends JsonResource
                 'id'   => $this->category->id ?? null,
                 'name' => $this->category->name ?? null,
             ],
-            'created_at'  => $this->created_at->toDateTimeString(),
         ];
     }
 }

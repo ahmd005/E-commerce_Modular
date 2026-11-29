@@ -5,7 +5,7 @@ use App\Http\Middleware\ShowDbConnection;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-
+use App\Http\Middleware\AddServedByHeader;
 use Illuminate\Support\Facades\Broadcast;
 
 
@@ -39,7 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             
         ]);
         $middleware->api(append: [
-            ShowDbConnection::class,
+            ShowDbConnection::class,AddServedByHeader::class,
             ETagMiddleware::class
         ]);
     })
