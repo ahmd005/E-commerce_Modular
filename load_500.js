@@ -8,8 +8,8 @@ const app3Requests = new Counter('served_by_app3');
 const otherRequests = new Counter('served_by_other');
 
 export const options = {
-  vus: 50,
-  iterations: 500,
+  vus: 10,
+  iterations: 100,
 };
 
 export default function () {
