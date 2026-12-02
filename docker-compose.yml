@@ -24,7 +24,7 @@ services:
       RABBITMQ_PASSWORD: "guest"
       RABBITMQ_VHOST: "/"
       RABBITMQ_QUEUE: "orders_queue"
-      extra_hosts:
+    extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./:/var/www
@@ -65,7 +65,7 @@ services:
       RABBITMQ_PASSWORD: "guest"
       RABBITMQ_VHOST: "/"
       RABBITMQ_QUEUE: "orders_queue"
-      extra_hosts:
+    extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./:/var/www
@@ -106,7 +106,7 @@ services:
       RABBITMQ_PASSWORD: "guest"
       RABBITMQ_VHOST: "/"
       RABBITMQ_QUEUE: "orders_queue"
-      extra_hosts:
+    extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./:/var/www
@@ -210,7 +210,31 @@ services:
       retries: 10
     networks:
       - ecommerce_net
-
+  reverb:
+    image: ecommerce-modular-app
+    container_name: laravel_reverb
+    restart: unless-stopped
+    working_dir: /var/www
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    environment:
+      APP_ENV: "local"
+      BROADCAST_CONNECTION: "reverb"
+      REVERB_APP_ID: "123456"
+      REVERB_APP_KEY: "abcdef123456789"
+      REVERB_APP_SECRET: "987654321fedcba"
+      REVERB_SERVER_HOST: "0.0.0.0"
+      REVERB_SERVER_PORT: "8080"
+      REVERB_HOST: "reverb"
+      REVERB_PORT: "8080"
+      REVERB_SCHEME: "http"
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/var/www
+    networks:
+      - ecommerce_net
   phpmyadmin:
     image: phpmyadmin:latest
     container_name: laravel_phpmyadmin
