@@ -1,0 +1,26 @@
+groups:
+  - name: ecommerce_alerts
+    rules:
+      # التنبيه الأول: تراكم رسائل الطابور
+      - alert: RabbitMQQueueBacklog
+        expr: rabbitmq_queue_messages_ready > 100  # عتبة: أكثر من 100 رسالة
+        for: 1m  # يجب أن يستمر الشرط لمدة دقيقة
+        labels:
+          severity: warning
+        annotations:
+          summary: "طابور RabbitMQ يعاني من تراكم ({{ $labels.queue }})"
+          description: "حجم الطابور {{ $labels.queue }} تجاوز 100 رسالة لمدة دقيقة."
+
+      # التنبيه الثاني: ارتفاع نسبة الأخطاء (5xx)
+      - alert: HighErrorRate
+        # يحسب نسبة الطلبات الفاشلة (5xx) من إجمالي الطلبات
+        expr: |
+          sum(rate(app_http_requests_total{status=~"5.."}[1m])) 
+          / 
+          sum(rate(app_http_requests_total[1m])) * 100 > 5
+        for: 1m  # يجب أن تستمر النسبة العالية لمدة دقيقتين
+        labels:
+          severity: critical
+        annotations:
+          summary: "ارتفاع نسبة الأخطاء 5xx"
+          description: "نسبة الأخطاء 5xx تجاوزت 5% خلال آخر 5 دقائق."

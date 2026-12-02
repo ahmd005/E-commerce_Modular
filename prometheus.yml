@@ -2,6 +2,16 @@ global:
   scrape_interval: 15s
   scrape_timeout: 10s
 
+# 1. تعريف مكان Alertmanager
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+# 2. تحميل ملف قواعد التنبيه
+rule_files:
+  - 'alert.rules.yml'
+
 scrape_configs:
   - job_name: 'laravel-apps'
     metrics_path: '/metrics'
@@ -11,3 +21,4 @@ scrape_configs:
   - job_name: 'rabbitmq'
     static_configs:
       - targets: ['rabbitmq:15692']
+
