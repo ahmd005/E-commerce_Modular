@@ -8,7 +8,8 @@ use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\AddServedByHeader;
 use App\Http\Middleware\PrometheusMiddleware;
 use Illuminate\Support\Facades\Broadcast;
-
+use App\Http\Middleware\CorrelationIdMiddleware;
+use App\Http\Middleware\TrackActivity;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         //  channels: __DIR__.'/../routes/channels.php',
@@ -39,10 +40,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         ]);
         $middleware->api(append: [
-            ShowDbConnection::class,
-            AddServedByHeader::class,
-            ETagMiddleware::class,
-            PrometheusMiddleware::class,
+            CorrelationIdMiddleware::class,
+            TrackActivity::class,
+            ShowDbConnection::class,AddServedByHeader::class,
+            ETagMiddleware::class
         ]);
     })
 

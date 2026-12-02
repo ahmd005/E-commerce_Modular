@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\OrderStatusUpdatedMail;
 use Modules\Orders\Models\Order;
+use Illuminate\Support\Str;
+
 
 class SendOrderStatusUpdatedEmailJob implements ShouldQueue
 {
@@ -19,14 +21,19 @@ class SendOrderStatusUpdatedEmailJob implements ShouldQueue
 
     public Order $order;
     public string $newStatus;
+    public string $correlationId;
 
     public int $tries = 3;
     public array $backoff = [10, 30, 60];
 
-    public function __construct(Order $order, string $newStatus)
+    public function __construct(Order $order, string $newStatus, ?string $correlationId = null)
     {
         $this->order = $order;
         $this->newStatus = $newStatus;
+        $this->correlationId = $correlationId
+            ?: (request()->attributes->get('correlation_id')
+                ?? request()->header('X-Correlation-ID')
+                ?? (string) Str::uuid());
     }
 
     public function handle(): void
@@ -36,12 +43,5 @@ class SendOrderStatusUpdatedEmailJob implements ShouldQueue
         if ($this->order->user && $this->order->user->email) {
             Mail::to($this->order->user->email)->send(new OrderStatusUpdatedMail($this->order, $this->newStatus));
         }
-    }
-/**
-     * التعامل مع الفشل الذريع بعد استنفاد كل المحاولات (تحويلها إلى Dead Letter / Failed Jobs)
-     */
-    public function failed(Exception $exception): void
-    {
-        Log::error("DLQ - فشل نهائي لإرسال إيميل تحديث الحالة للطلب #{$this->order->uuid}: " . $exception->getMessage());
     }
 }

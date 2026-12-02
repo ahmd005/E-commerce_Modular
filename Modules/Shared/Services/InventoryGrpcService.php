@@ -4,12 +4,12 @@ namespace Modules\Shared\Services;
 
 use Exception;
 use Grpc\ChannelCredentials;
-use Inventory\InventoryServiceClient;
 use Inventory\CreateProductRequest;
-use Inventory\UpdateStockRequest;
 use Inventory\DeleteProductRequest;
-use Inventory\StockRequest;
+use Inventory\InventoryServiceClient;
 use Inventory\PBEmpty;
+use Inventory\StockRequest;
+use Inventory\UpdateStockRequest;
 
 class InventoryGrpcService
 {
@@ -23,7 +23,6 @@ class InventoryGrpcService
         );
     }
 
-    /** ينفّذ النداء، وإذا فشل يرمي Exception برسالة مفهومة */
     private function run($call)
     {
         [$response, $status] = $call->wait();
@@ -35,12 +34,13 @@ class InventoryGrpcService
             }
             throw new Exception($status->details);
         }
+
         return $response;
     }
 
     private function opts(): array
     {
-        return ['timeout' => 2000000]; // مهلة ثانيتين (بالميكروثانية)
+        return ['timeout' => 2000000];
     }
 
     private function toArray($p): array
@@ -54,88 +54,76 @@ class InventoryGrpcService
         ];
     }
 
-    public function createProduct(array $data)
+    public function createProduct(array $data, array $metadata = [])
     {
         $req = new CreateProductRequest();
         $req->setName($data['name']);
         $req->setSku($data['sku'] ?? 'SKU-' . uniqid());
         $req->setInitialQuantity($data['initial_quantity'] ?? 0);
 
-        return $this->toArray($this->run($this->client->CreateProduct($req, [], $this->opts())));
+        return $this->toArray($this->run($this->client->CreateProduct($req, $metadata, $this->opts())));
     }
 
-    public function updateStock(string $uuid, int $delta)
+    public function updateStock(string $uuid, int $delta, array $metadata = [])
     {
         $req = new UpdateStockRequest();
         $req->setProductId($uuid);
         $req->setDelta($delta);
 
-        return $this->toArray($this->run($this->client->UpdateStock($req, [], $this->opts())));
+        return $this->toArray($this->run($this->client->UpdateStock($req, $metadata, $this->opts())));
     }
 
-    public function deleteProduct(string $productId)
+    public function deleteProduct(string $productId, array $metadata = [])
     {
         try {
             $req = new DeleteProductRequest();
             $req->setProductId($productId);
-            $this->run($this->client->DeleteProduct($req, [], $this->opts()));
+            $this->run($this->client->DeleteProduct($req, $metadata, $this->opts()));
         } catch (Exception $e) {
-            // نفس السلوك القديم: تجاهل/تسجيل الخطأ فقط
+            // نفس السلوك القديم
         }
     }
 
-    /**
-     * حجز المخزون (ReserveStock)
-     */
-    public function reserveStock(string $productId, int $quantity)
+    public function reserveStock(string $productId, int $quantity, array $metadata = [])
     {
         $req = new StockRequest();
         $req->setProductId($productId);
         $req->setQuantity($quantity);
 
-        return $this->toArray($this->run($this->client->ReserveStock($req, [], $this->opts())));
+        return $this->toArray($this->run($this->client->ReserveStock($req, $metadata, $this->opts())));
     }
 
-    /**
-     * تحرير وإلغاء حجز المخزون (ReleaseStock) - المضافة حديثاً لتطابق Node.js
-     */
-    public function releaseStock(string $productId, int $quantity)
+    public function releaseStock(string $productId, int $quantity, array $metadata = [])
     {
         $req = new StockRequest();
         $req->setProductId($productId);
         $req->setQuantity($quantity);
 
-        return $this->toArray($this->run($this->client->ReleaseStock($req, [], $this->opts())));
+        return $this->toArray($this->run($this->client->ReleaseStock($req, $metadata, $this->opts())));
     }
 
-    /**
-     * التحقق من توفر المخزون (CheckStock) - المضافة حديثاً لتطابق Node.js
-     */
-    /**
-     * التحقق من توفر الكمية في المخزون (CheckStock)
-     */
-    public function checkStock(string $productId, int $quantity): bool
+    public function checkStock(string $productId, int $quantity, array $metadata = []): bool
     {
         $req = new StockRequest();
         $req->setProductId($productId);
         $req->setQuantity($quantity);
 
-        $res = $this->run($this->client->CheckStock($req, [], $this->opts()));
-        
-        // إرجاع قيمة boolean صريحة بناءً على حقل in_stock القادم من سيرفر الـ gRPC
+        $res = $this->run($this->client->CheckStock($req, $metadata, $this->opts()));
+
         return (bool) $res->getInStock();
     }
 
-    public function listProducts()
+    public function listProducts(array $metadata = [])
     {
-        $res = $this->run($this->client->ListProducts(new PBEmpty(), [], $this->opts()));
+        $res = $this->run($this->client->ListProducts(new PBEmpty(), $metadata, $this->opts()));
 
         $out = [];
         foreach ($res->getData() as $p) {
             $row = $this->toArray($p);
-            $row['product_id'] = $row['sku']; // نفس الحقل اللي كان يرجع بالنسخة القديمة
+            $row['product_id'] = $row['sku'];
             $out[] = $row;
         }
+
         return $out;
     }
 }

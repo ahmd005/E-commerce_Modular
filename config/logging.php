@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -18,7 +19,7 @@ return [
     |
     */
 
-    'default' => env('LOG_CHANNEL', 'stack'),
+    'default' => env('LOG_CHANNEL', 'json_stdout'),
 
     /*
     |--------------------------------------------------------------------------
@@ -51,17 +52,50 @@ return [
     */
 
     'channels' => [
-    'tracking' => [
-        'driver' => 'daily', // يقوم بإنشاء ملف جديد كل يوم (tracking-2023-10-25.log)
-        'path' => storage_path('logs/tracking.log'),
-        'level' => 'info',
-        'days' => 14, // الاحتفاظ بالسجلات لمدة 14 يوماً ثم حذفها تلقائياً
-    ],
-        'stack' => [
-            'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
-            'ignore_exceptions' => false,
+        'json_stdout' => [
+            'driver' => 'monolog',
+            'level' => env('LOG_LEVEL', 'info'),
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stdout',
+            ],
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => [
+                'batchMode' => JsonFormatter::BATCH_MODE_JSON,
+                'appendNewline' => true,
+            ],
+            'processors' => [PsrLogMessageProcessor::class],
         ],
+
+        'tracking' => [
+    'driver' => 'daily',
+    'path' => storage_path('logs/tracking.log'),
+    'level' => env('LOG_LEVEL', 'info'),
+    'days' => 14,
+    'formatter' => JsonFormatter::class,
+    'formatter_with' => [
+        'batchMode' => JsonFormatter::BATCH_MODE_JSON,
+        'appendNewline' => true,
+    ],
+],
+
+'queue' => [
+    'driver' => 'daily',
+    'path' => storage_path('logs/queue.log'),
+    'level' => env('LOG_LEVEL', 'info'),
+    'days' => 14,
+    'formatter' => JsonFormatter::class,
+    'formatter_with' => [
+        'batchMode' => JsonFormatter::BATCH_MODE_JSON,
+        'appendNewline' => true,
+    ],
+],
+
+'stack' => [
+    'driver' => 'stack',
+    'channels' => explode(',', (string) env('LOG_STACK', 'json_stdout,tracking')),
+    'ignore_exceptions' => false,
+],
 
         'single' => [
             'driver' => 'single',
@@ -106,7 +140,11 @@ return [
             'handler_with' => [
                 'stream' => 'php://stderr',
             ],
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => [
+                'batchMode' => JsonFormatter::BATCH_MODE_JSON,
+                'appendNewline' => true,
+            ],
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
