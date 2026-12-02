@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'webhook-notifications'
+
+receivers:
+  - name: 'webhook-notifications'
+    webhook_configs:
+      # استبدل الرابط أدناه بالرابط الذي ستحصل عليه من webhook.site
+      - url: 'https://webhook.site/9688ff41-d633-4460-bc8a-aec2c4ea4846' 
+        send_resolved: true
