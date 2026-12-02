@@ -17,6 +17,8 @@
         "php-amqplib/php-amqplib": "^3.7",
         "php-open-source-saver/jwt-auth": "2.8",
         "predis/predis": "^3.7",
+        "promphp/prometheus_client_php": "^2.15",
+        "spatie/laravel-prometheus": "^1.7",
         "symfony/css-selector": "^7.0",
         "vladimir-yuldashev/laravel-queue-rabbitmq": "^15.0"
     },
